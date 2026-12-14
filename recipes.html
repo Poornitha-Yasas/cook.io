@@ -6,29 +6,21 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- 
-    - primary meta tags
-  -->
-  <title>All Recipes - Cook.io</title>
-  <meta name="title" content="All Recipes - Cook.io">
-  <meta name="description" content="This is a recipe application made by poornithayasas">
+  <!-- Primary meta tags -->
+  <title>All Recipes — Cook.io</title>
+  <meta name="title" content="All Recipes — Cook.io">
+  <meta name="description" content="Browse and filter curated global recipes by cuisine, meal type, diet, health preference, and cooking time on Cook.io by Poornitha Yasas.">
 
-  <!-- 
-    - favicon
-  -->
-  <link rel="shortcut icon" href="./favicon.svg" type="image/svg+xml">
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
 
-  <!-- 
-    - theme js
-  -->
+  <!-- Theme initialization -->
   <script src="./assets/js/theme.js"></script>
 
-  <!-- 
-    - google font
-  -->
+  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=DM+Serif+Display&display=swap"
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=DM+Serif+Display&display=swap"
     rel="stylesheet">
 
   <!-- 
@@ -58,26 +50,26 @@
 
   <header class="header" data-header>
 
-    <a href="/" class="logo">
+    <a href="./index.html" class="logo" aria-label="Cook.io home">
       <img src="./assets/images/logo-light.svg" width="156" height="32" alt="Cook.io" class="logo-light">
       <img src="./assets/images/logo-dark.svg" width="156" height="32" alt="Cook.io" class="logo-dark">
     </a>
 
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Main navigation">
       <ul class="navbar-list">
 
         <li>
-          <a href="/" class="navbar-link title-small has-state">Home</a>
+          <a href="./index.html" class="navbar-link title-small has-state">Home</a>
         </li>
 
         <li>
-          <a href="#" class="navbar-link title-small has-state active">Recipes</a>
+          <a href="./recipes.html" class="navbar-link title-small has-state active">Recipes</a>
         </li>
 
       </ul>
     </nav>
 
-    <button class="icon-btn theme-switch has-state" aria-pressed="false" aria-label="Toggle light and dark theme"
+    <button type="button" class="icon-btn theme-switch has-state" aria-pressed="false" aria-label="Toggle light and dark theme"
       data-theme-btn>
       <span class="material-symbols-outlined light-icon" aria-hidden="true">light_mode</span>
 
@@ -88,6 +80,7 @@
       <span class="material-symbols-outlined" aria-hidden="true">book</span>
 
       <span class="span">Saved Recipes</span>
+      <span class="saved-badge label-small" data-saved-count hidden>0</span>
     </a>
 
   </header>
@@ -100,11 +93,11 @@
     - #MOBILE NAV
   -->
 
-  <nav class="mobile-nav" aria-label="primary">
+  <nav class="mobile-nav" aria-label="Primary mobile navigation">
     <ul class="nav-list">
 
       <li class="nav-item">
-        <a href="#" class="nav-link" aria-current="true">
+        <a href="./recipes.html" class="nav-link" aria-current="page">
           <span class="item-icon">
             <span class="material-symbols-outlined" aria-hidden="true">lunch_dining</span>
           </span>
@@ -114,7 +107,7 @@
       </li>
 
       <li class="nav-item">
-        <a href="/" class="nav-link">
+        <a href="./index.html" class="nav-link">
           <span class="item-icon">
             <span class="material-symbols-outlined" aria-hidden="true">home</span>
           </span>
@@ -127,6 +120,7 @@
         <a href="./saved-recipes.html" class="nav-link">
           <span class="item-icon">
             <span class="material-symbols-outlined" aria-hidden="true">book</span>
+            <span class="saved-badge mobile-saved-badge label-small" data-saved-count hidden>0</span>
           </span>
 
           <span class="label-medium">Saved</span>
@@ -952,9 +946,12 @@
 
         <div class="title-wrapper">
 
-          <h2 class="headline-small">All Recipes</h2>
+          <div class="recipe-heading-group">
+            <h1 class="headline-small">All Recipes</h1>
+            <span class="results-count label-medium" data-results-count></span>
+          </div>
 
-          <button class="btn btn-secondary btn-filter has-icon has-state" aria-label="Open filter bar"
+          <button type="button" class="btn btn-secondary btn-filter has-icon has-state" aria-label="Open filter bar"
             data-filter-toggler data-filter-btn>
 
             <span class="material-symbols-outlined" aria-hidden="true">filter_list</span>
@@ -968,6 +965,8 @@
           </button>
 
         </div>
+
+        <div class="active-filters" data-active-filters hidden></div>
 
         <div class="grid-list" data-grid-list></div>
 
@@ -988,16 +987,18 @@
 
   <footer class="footer">
 
-    <p class="copyright body-medium">Copyright 2024 poornithayasas</p>
+    <p class="copyright body-medium">
+      &copy; 2026 <a href="https://github.com/Poornitha-Yasas" target="_blank" rel="noopener noreferrer" class="copyright-link">Poornitha Yasas</a>
+    </p>
 
-    <a href="/" class="logo">
+    <a href="./index.html" class="logo" aria-label="Cook.io home">
       <img src="./assets/images/logo-light.svg" width="156" height="32" alt="Cook.io" class="logo-light">
 
       <img src="./assets/images/logo-dark.svg" width="156" height="32" alt="Cook.io" class="logo-dark">
     </a>
 
-    <a href="https://www.edamam.com/" target="_blank" class="edamam">
-      <img src="./assets/images/edamam.svg" width="200" height="40" loading="lazy" alt="edamam free recipe api">
+    <a href="https://www.edamam.com/" target="_blank" rel="noopener noreferrer" class="edamam" aria-label="Powered by Edamam">
+      <img src="./assets/images/edamam.svg" width="200" height="40" loading="lazy" alt="Powered by Edamam">
     </a>
 
   </footer>

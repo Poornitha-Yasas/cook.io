@@ -1,137 +1,196 @@
 /**
  * @license MIT
- * @copyright 2024 poornithayasas
- * @author poornithayasas<poornithayasasx0@gmail.com>
+ * @copyright 2026 Poornitha Yasas
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-
-/**
- * Import
- */
-
 import { fetchData } from "./api.js";
-import { $skeletonCard, cardQueries } from "./global.js";
-import { getTime } from "./module.js";
-
+import { $skeletonCard, cardQueries, createRecipeCard } from "./global.js";
+import { capitalize } from "./module.js";
 
 /**
  * Accordion
  */
-
-const /** {NodeList} */ $accordions = document.querySelectorAll("[data-accordion]");
-
-/**
- * @param {NodeList} $element Accordion node
- */
+const $accordions = document.querySelectorAll("[data-accordion]");
 
 const initAccordion = function ($element) {
+  const $button = $element.querySelector("[data-accordion-btn]");
+  if (!$button) return;
 
-  const /** {NodeElement} */ $button = $element.querySelector("[data-accordion-btn]");
-  let isExpanded = false;
+  let isExpanded = $button.getAttribute("aria-expanded") === "true";
 
   $button.addEventListener("click", function () {
-    isExpanded = isExpanded ? false : true;
-    this.setAttribute("aria-expanded", isExpanded);
+    isExpanded = !isExpanded;
+    this.setAttribute("aria-expanded", String(isExpanded));
   });
-
-}
+};
 
 for (const $accordion of $accordions) initAccordion($accordion);
-
 
 /**
  * Filter bar toggle for mobile screen
  */
+const $filterBar = document.querySelector("[data-filter-bar]");
+const $filterTogglers = document.querySelectorAll("[data-filter-toggler]");
+const $overlay = document.querySelector("[data-overlay]");
 
-const /** {NodeElement} */ $filterBar = document.querySelector("[data-filter-bar]");
-const /** {NodeList} */ $filterTogglers = document.querySelectorAll("[data-filter-toggler]");
-const /** {NodeElement} */ $overlay = document.querySelector("[data-overlay]");
+const closeFilterBar = () => {
+  $filterBar.classList.remove("active");
+  $overlay.classList.remove("active");
+  document.body.style.overflow = "";
+};
 
 addEventOnElements($filterTogglers, "click", function () {
-  $filterBar.classList.toggle("active");
-  $overlay.classList.toggle("active");
-  const bodyOverflow = document.body.style.overflow;
-  document.body.style.overflow = bodyOverflow === "hidden" ? "visible" : "hidden";
+  const isActive = $filterBar.classList.toggle("active");
+  $overlay.classList.toggle("active", isActive);
+  document.body.style.overflow = isActive ? "hidden" : "";
 });
 
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $filterBar.classList.contains("active")) {
+    closeFilterBar();
+  }
+});
 
 /**
  * Filter submit and clear
  */
+const $filterSubmit = document.querySelector("[data-filter-submit]");
+const $filterClear = document.querySelector("[data-filter-clear]");
+const $filterSearch = $filterBar.querySelector("input[type='search']");
 
-const /** {NodeElement} */ $filterSubmit = document.querySelector("[data-filter-submit]");
-const /** {NodeElement} */ $filterClear = document.querySelector("[data-filter-clear]");
-const /** {NodeElement} */ $filterSearch = $filterBar.querySelector("input[type='search']");
+const applyFilters = () => {
+  const $filterCheckboxes = $filterBar.querySelectorAll("input:checked");
+  const params = new URLSearchParams();
 
-$filterSubmit.addEventListener("click", function () {
-
-  const /** {NodeList} */ $filterCheckboxes = $filterBar.querySelectorAll("input:checked");
-
-  const /** {Array} */ queries = [];
-
-  if ($filterSearch.value) queries.push(["q", $filterSearch.value]);
-
-  if ($filterCheckboxes.length) {
-    for (const $checkbox of $filterCheckboxes) {
-      const /** {String} */ key = $checkbox.parentElement.parentElement.dataset.filter;
-      queries.push([key, $checkbox.value]);
-    }
+  if ($filterSearch.value.trim()) {
+    params.append("q", $filterSearch.value.trim());
   }
 
-  window.location = queries.length ? `?${queries.join("&").replace(/,/g, "=")}` : "/recipes.html";
+  for (const $checkbox of $filterCheckboxes) {
+    const key = $checkbox.closest("[data-filter]")?.dataset.filter;
+    if (key) params.append(key, $checkbox.value);
+  }
 
-});
+  const queryString = params.toString();
+  window.location.href = queryString ? `./recipes.html?${queryString}` : "./recipes.html";
+};
+
+$filterSubmit.addEventListener("click", applyFilters);
 
 $filterSearch.addEventListener("keydown", e => {
-  if (e.key === "Enter") $filterSubmit.click();
+  if (e.key === "Enter") {
+    e.preventDefault();
+    applyFilters();
+  }
 });
 
 $filterClear.addEventListener("click", function () {
-
-  const /** {NodeList} */ $filterCheckboxes = $filterBar.querySelectorAll("input:checked");
-
-  $filterCheckboxes?.forEach(elem => elem.checked = false);
-  $filterSearch.value &&= "";
-
+  const $filterCheckboxes = $filterBar.querySelectorAll("input:checked");
+  $filterCheckboxes.forEach(elem => { elem.checked = false; });
+  $filterSearch.value = "";
 });
 
+/**
+ * Parse URL query parameters safely
+ */
+const urlParams = new URLSearchParams(window.location.search);
+const queries = [];
+for (const [key, value] of urlParams.entries()) {
+  if (value.trim()) queries.push([key, value.trim()]);
+}
 
-const /** {String} */ queryStr = window.location.search.slice(1);
-const /** {Array} */ queries = queryStr && queryStr.split("&").map(i => i.split("="));
-
-const /** {NodeElement} */ $filterCount = document.querySelector("[data-filter-count]");
-
+const $filterCount = document.querySelector("[data-filter-count]");
 if (queries.length) {
-  $filterCount.style.display = "block";
-  $filterCount.innerHTML = queries.length;
+  $filterCount.style.display = "inline-flex";
+  $filterCount.textContent = String(queries.length);
 } else {
   $filterCount.style.display = "none";
 }
 
-queryStr && queryStr.split("&").map(i => {
-  if (i.split("=")[0] === "q") {
-    $filterBar.querySelector("input[type='search']").value = i.split("=")[1].replace(/%20/g, " ");
+// Restore form inputs from URL params
+for (const [key, value] of queries) {
+  if (key === "q") {
+    $filterSearch.value = value;
   } else {
-    $filterBar.querySelector(`[value="${i.split("=")[1].replace(/%20/g, " ")}"]`).checked = true;
+    const $container = $filterBar.querySelector(`[data-filter="${CSS.escape(key)}"]`);
+    const $input = $container
+      ? Array.from($container.querySelectorAll("input")).find(
+          el => el.value.toLowerCase() === value.toLowerCase()
+        )
+      : null;
+    if ($input) {
+      $input.checked = true;
+      const $accordionBtn = $input.closest("[data-accordion]")?.querySelector("[data-accordion-btn]");
+      if ($accordionBtn) $accordionBtn.setAttribute("aria-expanded", "true");
+    }
   }
-});
-
-const /** {NodeElement} */ $filterBtn = document.querySelector("[data-filter-btn]");
-
-window.addEventListener("scroll", e => {
-  $filterBtn.classList[window.scrollY >= 120 ? "add" : "remove"]("active");
-});
-
+}
 
 /**
- * Request recipes and render
+ * Render active filter chips bar
  */
+const $activeFilters = document.querySelector("[data-active-filters]");
+if ($activeFilters && queries.length) {
+  $activeFilters.hidden = false;
+  const labelMap = {
+    q: "Search",
+    time: "Time",
+    ingr: "Ingredients",
+    calories: "Calories",
+    diet: "Diet",
+    health: "Health",
+    mealType: "Meal",
+    dishType: "Dish",
+    cuisineType: "Cuisine"
+  };
 
-const /** {NodeElement} */ $gridList = document.querySelector("[data-grid-list]");
-const /** {NodeElement} */ $loadMore = document.querySelector("[data-load-more]");
-const /** {Array} */ defaultQueries = [
+  queries.forEach(([key, value], idx) => {
+    const $chip = document.createElement("button");
+    $chip.type = "button";
+    $chip.className = "active-filter-chip label-medium has-state";
+    $chip.innerHTML = `
+      <span>${labelMap[key] || capitalize(key)}: ${capitalize(value.replace(/-/g, " "))}</span>
+      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+    `;
+    $chip.addEventListener("click", () => {
+      const nextParams = new URLSearchParams();
+      queries.forEach(([k, v], i) => {
+        if (i !== idx) nextParams.append(k, v);
+      });
+      const qs = nextParams.toString();
+      window.location.href = qs ? `./recipes.html?${qs}` : "./recipes.html";
+    });
+    $activeFilters.appendChild($chip);
+  });
+
+  const $resetAll = document.createElement("a");
+  $resetAll.href = "./recipes.html";
+  $resetAll.className = "clear-filters-link label-medium";
+  $resetAll.textContent = "Clear all";
+  $activeFilters.appendChild($resetAll);
+}
+
+/**
+ * Floating mobile filter button on scroll
+ */
+const $filterBtn = document.querySelector("[data-filter-btn]");
+if ($filterBtn) {
+  window.addEventListener("scroll", () => {
+    $filterBtn.classList.toggle("active", window.scrollY >= 120);
+  }, { passive: true });
+}
+
+/**
+ * Fetch and render recipes
+ */
+const $gridList = document.querySelector("[data-grid-list]");
+const $loadMore = document.querySelector("[data-load-more]");
+const $resultsCount = document.querySelector("[data-results-count]");
+
+const defaultQueries = [
   ["mealType", "breakfast"],
   ["mealType", "dinner"],
   ["mealType", "lunch"],
@@ -140,108 +199,73 @@ const /** {Array} */ defaultQueries = [
   ...cardQueries
 ];
 
-$gridList.innerHTML = $skeletonCard.repeat(20);
-let /** {String} */ nextPageUrl = "";
+$gridList.innerHTML = $skeletonCard.repeat(8);
+let nextPageUrl = "";
+let requestedBefore = true;
 
-const renderRecipe = data => {
-
-  data.hits.map((item, index) => {
-
-    const {
-      recipe: {
-        image,
-        label: title,
-        totalTime: cookingTime,
-        uri
-      }
-    } = item;
-
-    const /** {String} */ recipeId = uri.slice(uri.lastIndexOf("_") + 1);
-    const /** {undefined || String} */ isSaved = window.localStorage.getItem(`cookio-recipe${recipeId}`);
-
-    const /** {NodeElement} */ $card = document.createElement("div");
-    $card.classList.add("card");
-    $card.style.animationDelay = `${100 * index}ms`;
-
-    $card.innerHTML = `
-      <figure class="card-media img-holder">
-        <img src="${image}" width="195" height="195" loading="lazy" alt="${title}"
-          class="img-cover">
-      </figure>
-
-      <div class="card-body">
-
-        <h3 class="title-small">
-          <a href="./detail.html?recipe=${recipeId}" class="card-link">${title ?? "Untitled"}</a>
-        </h3>
-
-        <div class="meta-wrapper">
-
-          <div class="meta-item">
-            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-
-            <span class="label-medium">${getTime(cookingTime).time || "<1"} ${getTime(cookingTime).timeUnit}</span>
-          </div>
-
-          <button class="icon-btn has-state ${isSaved ? "saved" : "removed"}" aria-label="Add to saved recipes" onclick="saveRecipe(this, '${recipeId}')">
-            <span class="material-symbols-outlined bookmark-add" aria-hidden="true">bookmark_add</span>
-
-            <span class="material-symbols-outlined bookmark" aria-hidden="true">bookmark</span>
-          </button>
-
-        </div>
-
-      </div>
-    `;
-
-    $gridList.appendChild($card);
-
+const renderRecipeList = data => {
+  (data?.hits || []).forEach((item, index) => {
+    $gridList.appendChild(createRecipeCard(item.recipe, index));
   });
+};
 
-}
-
-
-let /** {Boolean} */ requestedBefore = true;
-
-fetchData(queries || defaultQueries, data => {
-
-  const { _links: { next } } = data;
-  nextPageUrl = next?.href;
-
+fetchData(queries.length ? [...queries, ...cardQueries] : defaultQueries, data => {
+  nextPageUrl = data?._links?.next?.href || "";
   $gridList.innerHTML = "";
   requestedBefore = false;
 
-  if (data.hits.length) {
-    renderRecipe(data);
-  } else {
-    $loadMore.innerHTML = `<p class="body-medium info-text">No recipe found</p>`;
+  const hits = data?.hits || [];
+  if ($resultsCount) {
+    $resultsCount.textContent = hits.length
+      ? `${hits.length} ${hits.length === 1 ? "recipe" : "recipes"}`
+      : "0 recipes";
   }
 
+  if (hits.length) {
+    renderRecipeList(data);
+    if (!nextPageUrl) {
+      $loadMore.innerHTML = `<p class="body-medium info-text">You've reached the end of the recipes.</p>`;
+    }
+  } else {
+    $gridList.innerHTML = `
+      <div class="empty-state">
+        <span class="material-symbols-outlined empty-icon" aria-hidden="true">restaurant_menu</span>
+        <h3 class="headline-small">No matching recipes found</h3>
+        <p class="body-medium">Try adjusting your search keywords or removing one of the active filters.</p>
+        <a href="./recipes.html" class="btn btn-primary label-large">Reset all filters</a>
+      </div>
+    `;
+    $loadMore.innerHTML = "";
+  }
 });
 
+/**
+ * Infinite scroll for paginated API responses
+ */
+const CONTAINER_MAX_WIDTH = 1200;
+const CONTAINER_MAX_CARD = 6;
 
-const /** {Number} */ CONTAINER_MAX_WIDTH = 1200;
-const /** {Number} */ CONTAINER_MAX_CARD = 6;
-
-window.addEventListener("scroll", async e => {
-
+window.addEventListener("scroll", async () => {
   if ($loadMore.getBoundingClientRect().top < window.innerHeight && !requestedBefore && nextPageUrl) {
-
-    $loadMore.innerHTML = $skeletonCard.repeat(Math.round(($loadMore.clientWidth / (CONTAINER_MAX_WIDTH)) * CONTAINER_MAX_CARD));
+    $loadMore.innerHTML = $skeletonCard.repeat(
+      Math.max(2, Math.round(($loadMore.clientWidth / CONTAINER_MAX_WIDTH) * CONTAINER_MAX_CARD))
+    );
     requestedBefore = true;
 
-    const /** {Promise} */ response = await fetch(nextPageUrl);
-    const /** {Object} */ data = await response.json();
+    try {
+      const response = await fetch(nextPageUrl);
+      if (response.ok) {
+        const data = await response.json();
+        nextPageUrl = data?._links?.next?.href || "";
+        renderRecipeList(data);
+      } else {
+        nextPageUrl = "";
+      }
+    } catch {
+      nextPageUrl = "";
+    }
 
-    const { _links: { next } } = data;
-    nextPageUrl = next?.href;
-
-    renderRecipe(data);
-    $loadMore.innerHTML = "";
+    $loadMore.innerHTML = nextPageUrl ? "" : `<p class="body-medium info-text">No more recipes</p>`;
     requestedBefore = false;
-
   }
-
-  if (!nextPageUrl) $loadMore.innerHTML = `<p class="body-medium info-text">No more recipes</p>`;
-
-});
+}, { passive: true });

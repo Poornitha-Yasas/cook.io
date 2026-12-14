@@ -1,84 +1,81 @@
 /**
  * @license MIT
- * @copyright 2024 poornithayasas
- * @author poornithayasas<poornithayasasx0@gmail.com>
+ * @copyright 2026 Poornitha Yasas
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
+import { createRecipeCard, getSavedRecipeKeys, updateSavedCount, showNotification } from "./global.js";
 
-/**
- * Import
- */
+const $savedRecipeContainer = document.querySelector("[data-saved-recipe-container]");
 
-import { getTime } from "./module.js";
+const renderSavedRecipes = () => {
+  const savedKeys = getSavedRecipeKeys();
+  $savedRecipeContainer.innerHTML = "";
 
+  const $header = document.createElement("div");
+  $header.className = "saved-page-header";
+  $header.innerHTML = `
+    <div>
+      <h1 class="headline-small section-title">All Saved Recipes</h1>
+      <p class="body-medium saved-subtitle">${
+        savedKeys.length
+          ? `${savedKeys.length} ${savedKeys.length === 1 ? "recipe" : "recipes"} saved in your personal cookbook`
+          : "Your personal cookbook is waiting for your favorite dishes"
+      }</p>
+    </div>
+    ${
+      savedKeys.length
+        ? `<button type="button" class="btn btn-secondary label-large has-state" data-clear-saved>Clear all</button>`
+        : ""
+    }
+  `;
+  $savedRecipeContainer.appendChild($header);
 
-const /** {Array} */ savedRecipes = Object.keys(window.localStorage).filter(item => {
-  return item.startsWith("cookio-recipe");
+  const $clearBtn = $header.querySelector("[data-clear-saved]");
+  if ($clearBtn) {
+    $clearBtn.addEventListener("click", () => {
+      for (const key of getSavedRecipeKeys()) {
+        window.localStorage.removeItem(key);
+      }
+      updateSavedCount();
+      showNotification("Cleared all saved recipes");
+      renderSavedRecipes();
+    });
+  }
+
+  if (savedKeys.length) {
+    const $gridList = document.createElement("div");
+    $gridList.classList.add("grid-list");
+
+    savedKeys.forEach((key, index) => {
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem(key));
+        if (parsed?.recipe) {
+          $gridList.appendChild(createRecipeCard(parsed.recipe, index));
+        }
+      } catch {
+        window.localStorage.removeItem(key);
+      }
+    });
+
+    $savedRecipeContainer.appendChild($gridList);
+  } else {
+    const $empty = document.createElement("div");
+    $empty.className = "empty-state";
+    $empty.innerHTML = `
+      <span class="material-symbols-outlined empty-icon" aria-hidden="true">bookmark_border</span>
+      <h2 class="title-medium">No saved recipes yet</h2>
+      <p class="body-medium">Tap the bookmark icon on any recipe to keep it handy for your next meal.</p>
+      <a href="./recipes.html" class="btn btn-primary label-large">Explore Recipes</a>
+    `;
+    $savedRecipeContainer.appendChild($empty);
+  }
+};
+
+window.addEventListener("cookio:saved-change", () => {
+  renderSavedRecipes();
 });
 
-const /** {NodeElement} */ $savedRecipeContainer = document.querySelector("[data-saved-recipe-container]");
-
-$savedRecipeContainer.innerHTML = `<h2 class="headline-small section-title">All Saved Recipes</h2>`;
-const /** {NodeElement} */ $gridList = document.createElement("div");
-$gridList.classList.add("grid-list");
-
-if (savedRecipes.length) {
-  savedRecipes.map((savedRecipe, index) => {
-
-    const {
-      recipe: {
-        image,
-        label: title,
-        totalTime: cookingTime,
-        uri
-      }
-    } = JSON.parse(window.localStorage.getItem(savedRecipe));
-
-    const /** {String} */ recipeId = uri.slice(uri.lastIndexOf("_") + 1);
-    const /** {undefined || String} */ isSaved = window.localStorage.getItem(`cookio-recipe${recipeId}`);
-
-    const /** {NodeElement} */ $card = document.createElement("div");
-    $card.classList.add("card");
-    $card.style.animationDelay = `${100 * index}ms`;
-
-    $card.innerHTML = `
-      <figure class="card-media img-holder">
-        <img src="${image}" width="195" height="195" loading="lazy" alt="${title}"
-          class="img-cover">
-      </figure>
-
-      <div class="card-body">
-
-        <h3 class="title-small">
-          <a href="./detail.html?recipe=${recipeId}" class="card-link">${title ?? "Untitled"}</a>
-        </h3>
-
-        <div class="meta-wrapper">
-
-          <div class="meta-item">
-            <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
-
-            <span class="label-medium">${getTime(cookingTime).time || "<1"} ${getTime(cookingTime).timeUnit}</span>
-          </div>
-
-          <button class="icon-btn has-state ${isSaved ? "saved" : "removed"}" aria-label="Add to saved recipes" onclick="saveRecipe(this, '${recipeId}')">
-            <span class="material-symbols-outlined bookmark-add" aria-hidden="true">bookmark_add</span>
-
-            <span class="material-symbols-outlined bookmark" aria-hidden="true">bookmark</span>
-          </button>
-
-        </div>
-
-      </div>
-    `;
-
-    $gridList.appendChild($card);
-
-  });
-} else {
-  $savedRecipeContainer.innerHTML += `<p class="body-large">You don't saved any recipes yet!</p>`;
-}
-
-$savedRecipeContainer.appendChild($gridList);
+renderSavedRecipes();

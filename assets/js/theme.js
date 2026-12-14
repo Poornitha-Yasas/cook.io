@@ -1,31 +1,34 @@
 /**
  * @license MIT
- * @author poornithayasas <poornithayasasx0@gmail.com>
- * @copyright poornithayasas 2024
+ * @copyright 2026 Poornitha Yasas
+ * @author Poornitha Yasas <https://github.com/Poornitha-Yasas>
  */
 
 "use strict";
 
-const /** {NodeElement} */ $HTML = document.documentElement;
-const /** {Boolean} */ isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+const $HTML = document.documentElement;
+const STORAGE_KEY = "cookio-theme";
+const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-if (sessionStorage.getItem("theme")) {
-  $HTML.dataset.theme = sessionStorage.getItem("theme");
-} else {
-  $HTML.dataset.theme = isDark ? "dark" : "light";
-}
+const savedTheme = window.localStorage.getItem(STORAGE_KEY);
+$HTML.dataset.theme = savedTheme || (prefersDark ? "dark" : "light");
 
-let /** {Boolean} */ isPressed = false;
+const syncThemeButton = $btn => {
+  if (!$btn) return;
+  const isDark = $HTML.dataset.theme === "dark";
+  $btn.setAttribute("aria-pressed", String(isDark));
+};
 
 const changeTheme = function () {
-  isPressed = isPressed ? false : true;
-  this.setAttribute("aria-pressed", isPressed);
-  $HTML.setAttribute("data-theme", ($HTML.dataset.theme === "light") ? "dark" : "light");
-  sessionStorage.setItem("theme", $HTML.dataset.theme);
-}
+  const nextTheme = $HTML.dataset.theme === "light" ? "dark" : "light";
+  $HTML.setAttribute("data-theme", nextTheme);
+  window.localStorage.setItem(STORAGE_KEY, nextTheme);
+  syncThemeButton(this);
+};
 
-window.addEventListener("load", function () {
-  const /** {NodeElement} */ $themeBtn = document.querySelector("[data-theme-btn]");
-
+window.addEventListener("DOMContentLoaded", function () {
+  const $themeBtn = document.querySelector("[data-theme-btn]");
+  if (!$themeBtn) return;
+  syncThemeButton($themeBtn);
   $themeBtn.addEventListener("click", changeTheme);
 });
